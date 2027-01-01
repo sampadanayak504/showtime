@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Now showing</h2>
+<div class="grid">
+  {% for movie in movies %}
+    <a class="card" href="{% url 'movie' movie.pk %}">
+      {% with poster=movie.posters.all.0 %}
+        {% if poster %}<img class="poster" src="{{ poster.src }}" alt="{{ movie.title }}">
+        {% else %}<div class="poster">{{ movie.title }}</div>{% endif %}
+      {% endwith %}
+      <h3>{{ movie.title }}</h3>
+      {{ movie.certificate }} · {{ movie.genres.all|join:", " }}
+    </a>
+  {% empty %}
+    <p>No movies yet.</p>
+  {% endfor %}
+</div>
+{% endblock %}
