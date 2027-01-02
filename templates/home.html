@@ -1,18 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Now showing</h2>
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 20px; }
+  .filters label { display: flex; flex-direction: column; font-size: 13px; }
+  .filters input, .filters select, .filters button { padding: 6px; }
+</style>
+<form class="filters" method="get">
+  <label>Title<input name="q" value="{{ params.q }}" placeholder="Search"></label>
+  <label>Genre<select name="genre"><option value="">All</option>
+    {% for g in genres %}<option value="{{ g.pk }}" {% if params.genre == g.pk|stringformat:"d" %}selected{% endif %}>{{ g }}</option>{% endfor %}
+  </select></label>
+  <label>Language<select name="language"><option value="">All</option>
+    {% for l in languages %}<option value="{{ l.pk }}" {% if params.language == l.pk|stringformat:"d" %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select></label>
+  <label>City<select name="city"><option value="">All</option>
+    {% for c in cities %}<option {% if params.city == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select></label>
+  <label>Theatre<select name="theatre"><option value="">All</option>
+    {% for t in theatres %}<option value="{{ t.pk }}" {% if params.theatre == t.pk|stringformat:"d" %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select></label>
+  <label>Show date<input type="date" name="show_date" value="{{ params.show_date }}"></label>
+  <label>Show time<select name="time"><option value="">Any</option>
+    {% for s in slots %}<option value="{{ s }}" {% if params.time == s %}selected{% endif %}>{{ s|title }}</option>{% endfor %}
+  </select></label>
+  <label>Released from<input type="date" name="released_from" value="{{ params.released_from }}"></label>
+  <label>Released to<input type="date" name="released_to" value="{{ params.released_to }}"></label>
+  <button>Search</button>
+  <a href="{% url 'home' %}">Clear</a>
+</form>
+
+<h2>Movies</h2>
 <div class="grid">
   {% for movie in movies %}
     <a class="card" href="{% url 'movie' movie.pk %}">
       {% with poster=movie.posters.all.0 %}
-        {% if poster %}<img class="poster" src="{{ poster.src }}" alt="{{ movie.title }}">
-        {% else %}<div class="poster">{{ movie.title }}</div>{% endif %}
+        {% if poster %}<img class="poster" src="{{ poster.src }}" alt="{{ movie.title }}">{% endif %}
       {% endwith %}
       <h3>{{ movie.title }}</h3>
-      {{ movie.certificate }} · {{ movie.genres.all|join:", " }}
+      {{ movie.certificate }} · {{ movie.duration }} min
     </a>
   {% empty %}
-    <p>No movies yet.</p>
+    <p>No movies match these filters.</p>
   {% endfor %}
 </div>
 {% endblock %}
