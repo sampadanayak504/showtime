@@ -1,4 +1,5 @@
 from django.contrib.auth import login
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -8,16 +9,26 @@ from .models import Genre, Language, Movie, Theatre
 
 
 def home(request):
-    movies = discovery.search(request.GET).prefetch_related("posters")[:24]
-    return render(request, "home.html", {
-        "movies": movies,
+    movies = discovery.search(request.GET).prefetch_related("posters")
+    page = Paginator(movies, 12).get_page(request.GET.get("page"))
+    query = request.GET.copy()
+    query.pop("page", None)
+    context = {"page": page, "query": query.urlencode()}
+
+    # When a filter changes, the page asks only for the results.
+    if request.headers.get("X-Requested-With") == "fetch":
+        return render(request, "_results.html", context)
+
+    context.update({
         "params": request.GET,
+        "sorts": discovery.SORTS,
         "slots": discovery.TIME_SLOTS,
         "genres": Genre.objects.order_by("name"),
         "languages": Language.objects.order_by("name"),
         "theatres": Theatre.objects.order_by("city", "name"),
         "cities": Theatre.objects.values_list("city", flat=True).distinct().order_by("city"),
     })
+    return render(request, "home.html", context)
 
 
 def movie_detail(request, pk):

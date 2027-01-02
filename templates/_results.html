@@ -1,0 +1,22 @@
+<h2>{{ page.paginator.count }} movie{{ page.paginator.count|pluralize }} found</h2>
+<div class="grid">
+  {% for movie in page %}
+    <a class="card" href="{% url 'movie' movie.pk %}">
+      {% with poster=movie.posters.all.0 %}
+        {% if poster %}<img class="poster" src="{{ poster.src }}" alt="{{ movie.title }}">{% endif %}
+      {% endwith %}
+      <h3>{{ movie.title }}</h3>
+      {{ movie.certificate }} · {{ movie.duration }} min
+      {% if movie.min_price %}<br>From ₹{{ movie.min_price }}{% endif %}
+    </a>
+  {% empty %}
+    <p>No movies match these filters.</p>
+  {% endfor %}
+</div>
+{% if page.paginator.num_pages > 1 %}
+  <p style="text-align:center">
+    {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
+  </p>
+{% endif %}

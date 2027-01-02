@@ -1,11 +1,12 @@
-"""Search and filters, done by the database."""
-from django.db.models import Exists, OuterRef
+"""Search, filters and sorting, done by the database."""
+from django.db.models import Exists, F, Min, OuterRef, Subquery
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from .models import Movie, Show
 
 TIME_SLOTS = {"morning": (0, 11), "afternoon": (12, 16), "evening": (17, 20), "night": (21, 23)}
+SORTS = {"newest": "Newest", "price_low": "Price: low to high", "price_high": "Price: high to low"}
 
 
 def _date(value):
@@ -41,12 +42,23 @@ def search(params):
     if slot := TIME_SLOTS.get(params.get("time")):
         show_filters["start__hour__range"] = slot
     language = _int(params.get("language"))
+    upcoming = Show.objects.filter(movie=OuterRef("pk"), start__gt=timezone.now())
     if show_filters:
         if language:
             show_filters["language"] = language
-        upcoming = Show.objects.filter(movie=OuterRef("pk"), start__gt=timezone.now())
         movies = movies.filter(Exists(upcoming.filter(**show_filters)))
     elif language:
         movies = movies.filter(languages=language)
 
-    return movies.order_by("-release_date", "title", "pk")
+    # Cheapest upcoming ticket among the shows that match the filters.
+    cheapest = upcoming.filter(**show_filters).values("movie").annotate(p=Min("price")).values("p")
+    movies = movies.annotate(min_price=Subquery(cheapest))
+
+    sort = params.get("sort")
+    if sort == "price_low":
+        order = F("min_price").asc(nulls_last=True)
+    elif sort == "price_high":
+        order = F("min_price").desc(nulls_last=True)
+    else:
+        order = F("release_date").desc()
+    return movies.order_by(order, "title", "pk")
