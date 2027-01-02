@@ -46,6 +46,7 @@ class Movie(models.Model):
     release_date = models.DateField(db_index=True)
     description = models.TextField(blank=True)
     trailer_url = models.URLField(blank=True, validators=[validate_youtube])
+    backdrop_url = models.URLField(blank=True)
 
     def __str__(self):
         return self.title

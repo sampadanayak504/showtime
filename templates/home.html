@@ -1,10 +1,72 @@
 {% extends "base.html" %}
 {% block content %}
 <style>
-  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 20px; }
-  .filters label { display: flex; flex-direction: column; font-size: 13px; }
-  .filters input, .filters select, .filters button { padding: 6px; }
+  .hero { position: relative; margin-bottom: 20px; }
+  .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 16px; scrollbar-width: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .slide { position: relative; flex: 0 0 100%; height: 380px; overflow: hidden; scroll-snap-align: start; background: #0b2b2a; color: #fff; }
+  .slide .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+  .slide-body { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; height: 100%; padding: 0 64px 28px;
+                background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,0) 65%); }
+  .slide h2 { font-size: 30px; margin: 0 0 8px; }
+  .slide p { margin: 0 0 18px; color: #d7e7e4; }
+  .book { display: inline-block; background: #f5a623; color: #172120; font-weight: 700; padding: 10px 22px; border-radius: 30px; text-decoration: none; }
+  .arrow { position: absolute; top: 172px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.85); color: #0b2b2a; font-size: 22px; cursor: pointer; }
+  .arrow.prev { left: 10px; }
+  .arrow.next { right: 10px; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+  .dots span { width: 8px; height: 8px; border-radius: 8px; background: #c5d3d0; transition: width .3s; }
+  .dots span.on { width: 22px; background: #0f766e; }
+
+  .filters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px 10px; align-items: end; background: #fff; padding: 12px 14px; border-radius: 12px; box-shadow: 0 2px 10px rgba(11,43,42,.07); margin-bottom: 18px; }
+  .filters label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 600; color: #5d6b69; min-width: 0; }
+  .filters input, .filters select, .filters button { height: 30px; width: 100%; border-radius: 6px; font-size: 13px; }
+  .filters input, .filters select { padding: 0 6px; border: 1px solid #d8e2e0; background: #fafcfb; font-weight: 400; }
+  .filters button { border: 0; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; }
+  .filters a { align-self: center; margin-top: 12px; font-size: 13px; }
+
+  @media (max-width: 700px) {
+    .filters { grid-template-columns: repeat(2, 1fr); }
+    .slide-body { padding: 0 44px 20px; }
+    .slide h2 { font-size: 20px; }
+  }
 </style>
+
+{% if featured %}
+<section class="hero">
+  <div class="track" id="track">
+    {% for movie in featured %}
+      <div class="slide">
+        <img class="bg" src="{{ movie.backdrop_url }}" alt="{{ movie.title }}">
+        <div class="slide-body">
+          <h2>{{ movie.title }}</h2>
+          <p>{{ movie.certificate }} · {{ movie.duration }} min · {{ movie.genres.all|join:", " }}</p>
+          <a class="book" href="{% url 'movie' movie.pk %}">Book tickets</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  <button type="button" class="arrow prev" aria-label="Previous">‹</button>
+  <button type="button" class="arrow next" aria-label="Next">›</button>
+  <div class="dots">{% for movie in featured %}<span></span>{% endfor %}</div>
+</section>
+<script>
+  (() => {
+    const hero = document.querySelector(".hero");
+    const track = document.getElementById("track");
+    const dots = hero.querySelectorAll(".dots span");
+    const current = () => Math.round(track.scrollLeft / track.clientWidth);
+    const show = (n) => track.scrollTo({left: ((n + dots.length) % dots.length) * track.clientWidth, behavior: "smooth"});
+    const mark = () => dots.forEach((dot, i) => dot.classList.toggle("on", i === current()));
+
+    hero.querySelector(".prev").onclick = () => show(current() - 1);
+    hero.querySelector(".next").onclick = () => show(current() + 1);
+    track.addEventListener("scroll", mark);
+    mark();
+    setInterval(() => { if (!hero.matches(":hover")) show(current() + 1); }, 4000);
+  })();
+</script>
+{% endif %}
 <form class="filters" method="get" id="filters">
   <label>Title<input name="q" value="{{ params.q }}" placeholder="Search"></label>
   <label>Genre<select name="genre"><option value="">All</option>

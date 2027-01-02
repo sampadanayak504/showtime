@@ -19,7 +19,12 @@ def home(request):
     if request.headers.get("X-Requested-With") == "fetch":
         return render(request, "_results.html", context)
 
+        # Newest released movies that have a wide image, for the moving banner.
+    featured = (Movie.objects.exclude(backdrop_url="").filter(release_date__lte=timezone.localdate())
+                .order_by("-release_date").prefetch_related("genres")[:6])
+
     context.update({
+        "featured": featured,
         "params": request.GET,
         "sorts": discovery.SORTS,
         "slots": discovery.TIME_SLOTS,
