@@ -1,6 +1,8 @@
-from django.shortcuts import get_object_or_404, render
+from django.contrib.auth import login
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from .forms import SignupForm
 from .models import Movie
 
 
@@ -14,3 +16,11 @@ def movie_detail(request, pk):
     shows = (movie.shows.filter(start__gt=timezone.now())
              .select_related("screen__theatre", "language")[:20])
     return render(request, "movie.html", {"movie": movie, "shows": shows})
+
+
+def signup(request):
+    form = SignupForm(request.POST or None)
+    if form.is_valid():
+        login(request, form.save())
+        return redirect("home")
+    return render(request, "registration/signup.html", {"form": form})
