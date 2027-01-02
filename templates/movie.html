@@ -3,7 +3,21 @@
 <h1>{{ movie.title }}</h1>
 <p>{{ movie.certificate }} · {{ movie.duration }} min · {{ movie.genres.all|join:", " }} · {{ movie.languages.all|join:", " }}</p>
 <p>Released {{ movie.release_date|date:"d M Y" }}</p>
+<div class="grid">
+  {% for p in movie.posters.all %}<img class="poster" src="{{ p.src }}" alt="{{ movie.title }} poster">{% endfor %}
+</div>
 <p>{{ movie.description }}</p>
+{% if movie.cast.all %}
+  <p><b>Cast:</b> {% for c in movie.cast.all %}{{ c.member }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% if movie.youtube_id %}
+  <h2>Trailer</h2>
+  <iframe style="width:100%;aspect-ratio:16/9;border:0" title="Trailer"
+    src="https://www.youtube-nocookie.com/embed/{{ movie.youtube_id }}"
+    sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+    allow="encrypted-media; picture-in-picture"
+    referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+{% endif %}
 <h2>Upcoming shows</h2>
 <div class="grid">
   {% for show in shows %}

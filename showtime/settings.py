@@ -130,3 +130,5 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
+# YouTube's player needs to know which site is embedding it.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"

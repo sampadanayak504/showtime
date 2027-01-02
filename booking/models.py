@@ -1,8 +1,17 @@
+import re
 from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+YOUTUBE = re.compile(
+    r"^https://(?:www\.)?(?:youtube\.com/(?:watch\?v=|embed/)|youtu\.be/)([A-Za-z0-9_-]{11})(?:[?&].*)?$")
+
+
+def validate_youtube(url):
+    if not YOUTUBE.match(url):
+        raise ValidationError("Enter a https YouTube video link.")
 
 
 class Genre(models.Model):
@@ -36,15 +45,21 @@ class Movie(models.Model):
     duration = models.PositiveIntegerField(help_text="Minutes")
     release_date = models.DateField(db_index=True)
     description = models.TextField(blank=True)
+    trailer_url = models.URLField(blank=True, validators=[validate_youtube])
 
     def __str__(self):
         return self.title
+
+    @property
+    def youtube_id(self):
+        match = YOUTUBE.match(self.trailer_url)
+        return match.group(1) if match else ""
 
 
 class Poster(models.Model):
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name="posters")
     image = models.ImageField(upload_to="posters/", blank=True)
-    image_url = models.URLField(blank=True, help_text="Or paste an image link.")
+    image_url = models.URLField(blank=True, help_text="Or paste an image link (survives redeploys).")
 
     def clean(self):
         if not (self.image or self.image_url):
